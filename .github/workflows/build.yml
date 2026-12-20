@@ -15,6 +15,6 @@ jobs:
       - name: Extract project
         run: unzip -o MesCourses-projet-Android.zip -d source
 
-      - name: Show remaining code
+      - name: Show final code
         run: |
-          nl -ba source/MesCourses/app/src/main/java/com/yayapatate/mescourses/MainActivity.kt | sed -n '35,220p'
+          cat -n source/MesCourses/app/src/main/java/com/yayapatate/mescourses/MainActivity.kt
