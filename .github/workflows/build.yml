@@ -1,20 +1,3 @@
-name: Build Mes Courses APK
-
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Extract project
-        run: unzip -o MesCourses-projet-Android.zip -d source
-
       - name: Show final code
         run: |
-          cat -n source/MesCourses/app/src/main/java/com/yayapatate/mescourses/MainActivity.kt
+          sed -n '45,200p' source/MesCourses/app/src/main/java/com/yayapatate/mescourses/MainActivity.kt
