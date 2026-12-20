@@ -22,34 +22,35 @@ jobs:
       - name: Extract project
         run: unzip -o MesCourses-projet-Android.zip -d source
 
-      - name: Align Java and Kotlin JVM targets
+      - name: Fix project configuration
         run: |
           python3 - <<'PY'
           from pathlib import Path
 
-          path = Path("source/MesCourses/app/build.gradle.kts")
-          content = path.read_text()
+          gradle = Path("source/MesCourses/app/build.gradle.kts")
+          content = gradle.read_text()
 
           if "sourceCompatibility = JavaVersion.VERSION_17" not in content:
-              marker = "android {"
-              if marker not in content:
-                  raise SystemExit("Bloc android introuvable")
-
-              addition = """android {
+              content = content.replace(
+                  "android {",
+                  """android {
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
                   targetCompatibility = JavaVersion.VERSION_17
               }
-          """
-              content = content.replace(marker, addition, 1)
-              path.write_text(content)
+          """, 1)
+              gradle.write_text(content)
 
-          print("Cibles Java et Kotlin alignées sur Java 17.")
+          activity = Path("source/MesCourses/app/src/main/java/com/yayapatate/mescourses/MainActivity.kt")
+          content = activity.read_text()
+          content = content.replace(
+              "setBackgroundColor(background)",
+              "setBackgroundColor(Color.rgb(12, 12, 16))"
+          )
+          activity.write_text(content)
+
+          print("Corrections appliquees.")
           PY
-
-      - name: Show MainActivity source
-        run: |
-          nl -ba source/MesCourses/app/src/main/java/com/yayapatate/mescourses/MainActivity.kt | sed -n '20,36p'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
