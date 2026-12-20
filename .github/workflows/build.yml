@@ -23,6 +23,324 @@ jobs:
       - name: Extract project
         run: unzip -o MesCourses-projet-Android.zip -d source
 
-      - name: Show complete MainActivity
+      - name: Redesign MainActivity
         run: |
-          cat -n source/MesCourses/app/src/main/java/com/yayapatate/mescourses/MainActivity.kt
+          cat > source/MesCourses/app/src/main/java/com/yayapatate/mescourses/MainActivity.kt <<'KOTLIN'
+          package com.yayapatate.mescourses
+
+          import android.app.Activity
+          import android.graphics.Color
+          import android.graphics.Paint
+          import android.graphics.Typeface
+          import android.graphics.drawable.GradientDrawable
+          import android.os.Bundle
+          import android.view.Gravity
+          import android.view.KeyEvent
+          import android.view.inputmethod.EditorInfo
+          import android.widget.*
+
+          class MainActivity : Activity() {
+
+              private val backgroundColor = Color.rgb(12, 11, 17)
+              private val panelColor = Color.rgb(30, 25, 40)
+              private val rowColor = Color.rgb(40, 33, 53)
+              private val purple = Color.rgb(190, 135, 255)
+              private val softPurple = Color.rgb(225, 203, 255)
+
+              private lateinit var list: LinearLayout
+              private lateinit var input: EditText
+              private lateinit var count: TextView
+
+              private fun dp(value: Int): Int =
+                  (value * resources.displayMetrics.density).toInt()
+
+              private fun rounded(
+                  color: Int,
+                  radius: Int,
+                  strokeColor: Int = Color.TRANSPARENT
+              ): GradientDrawable {
+                  return GradientDrawable().apply {
+                      setColor(color)
+                      cornerRadius = dp(radius).toFloat()
+                      if (strokeColor != Color.TRANSPARENT) {
+                          setStroke(dp(1), strokeColor)
+                      }
+                  }
+              }
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  window.statusBarColor = backgroundColor
+                  window.navigationBarColor = backgroundColor
+                  buildScreen()
+                  render()
+              }
+
+              private fun addProduct() {
+                  val product = input.text.toString().trim()
+                  if (product.isNotEmpty()) {
+                      ShoppingStore.add(this, product)
+                      input.text.clear()
+                      render()
+                  }
+              }
+
+              private fun buildScreen() {
+                  val root = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(dp(20), dp(28), dp(20), dp(16))
+                      setBackgroundColor(backgroundColor)
+                  }
+
+                  val basket = TextView(this).apply {
+                      text = "🛒"
+                      textSize = 38f
+                      gravity = Gravity.CENTER
+                  }
+                  root.addView(basket, LinearLayout.LayoutParams(-1, dp(54)))
+
+                  val title = TextView(this).apply {
+                      text = "Mes Courses"
+                      textSize = 30f
+                      setTextColor(Color.WHITE)
+                      typeface = Typeface.DEFAULT_BOLD
+                      gravity = Gravity.CENTER
+                  }
+                  root.addView(title)
+
+                  val subtitle = TextView(this).apply {
+                      text = "Ma petite liste, toute simple"
+                      textSize = 14f
+                      setTextColor(softPurple)
+                      gravity = Gravity.CENTER
+                      setPadding(0, dp(5), 0, dp(24))
+                  }
+                  root.addView(subtitle)
+
+                  input = EditText(this).apply {
+                      hint = "Quel produit ajouter ?"
+                      setHintTextColor(Color.rgb(155, 145, 165))
+                      setTextColor(Color.WHITE)
+                      textSize = 17f
+                      singleLine = true
+                      imeOptions = EditorInfo.IME_ACTION_DONE
+                      setPadding(dp(18), 0, dp(18), 0)
+                      background = rounded(panelColor, 16, purple)
+                      setOnEditorActionListener { _, actionId, event ->
+                          if (actionId == EditorInfo.IME_ACTION_DONE ||
+                              (actionId == EditorInfo.IME_NULL &&
+                              event?.keyCode == KeyEvent.KEYCODE_ENTER)) {
+                              addProduct()
+                              true
+                          } else {
+                              false
+                          }
+                      }
+                  }
+                  root.addView(input, LinearLayout.LayoutParams(-1, dp(62)))
+
+                  val addButton = TextView(this).apply {
+                      text = "+   Ajouter"
+                      textSize = 18f
+                      setTextColor(Color.WHITE)
+                      typeface = Typeface.DEFAULT_BOLD
+                      gravity = Gravity.CENTER
+                      background = rounded(purple, 16)
+                      setOnClickListener { addProduct() }
+                  }
+                  root.addView(
+                      addButton,
+                      LinearLayout.LayoutParams(-1, dp(58)).apply {
+                          topMargin = dp(12)
+                          bottomMargin = dp(22)
+                      }
+                  )
+
+                  val listPanel = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(dp(14), dp(16), dp(14), dp(12))
+                      background = rounded(panelColor, 20)
+                  }
+
+                  val listTitle = TextView(this).apply {
+                      text = "Ma liste de courses"
+                      textSize = 19f
+                      setTextColor(Color.WHITE)
+                      typeface = Typeface.DEFAULT_BOLD
+                  }
+                  listPanel.addView(listTitle)
+
+                  count = TextView(this).apply {
+                      textSize = 13f
+                      setTextColor(softPurple)
+                      setPadding(0, dp(5), 0, dp(12))
+                  }
+                  listPanel.addView(count)
+
+                  val scroll = ScrollView(this).apply {
+                      isFillViewport = true
+                  }
+
+                  list = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                  }
+                  scroll.addView(list)
+
+                  listPanel.addView(
+                      scroll,
+                      LinearLayout.LayoutParams(-1, 0, 1f)
+                  )
+
+                  root.addView(
+                      listPanel,
+                      LinearLayout.LayoutParams(-1, 0, 1f)
+                  )
+
+                  val clear = TextView(this).apply {
+                      text = "Vider toute la liste"
+                      textSize = 15f
+                      setTextColor(softPurple)
+                      gravity = Gravity.CENTER
+                      background = rounded(rowColor, 14)
+                      setOnClickListener {
+                          ShoppingStore.saveItems(this@MainActivity, emptyList())
+                          render()
+                      }
+                  }
+                  root.addView(
+                      clear,
+                      LinearLayout.LayoutParams(-1, dp(50)).apply {
+                          topMargin = dp(14)
+                      }
+                  )
+
+                  val footer = TextView(this).apply {
+                      text = "Bonnes courses ! 💜"
+                      textSize = 13f
+                      setTextColor(Color.GRAY)
+                      gravity = Gravity.CENTER
+                      setPadding(0, dp(10), 0, 0)
+                  }
+                  root.addView(footer)
+
+                  setContentView(root)
+              }
+
+              private fun render() {
+                  val items = ShoppingStore.getItems(this)
+                  val checked = items.count { it.checked }
+
+                  count.text = "$checked article(s) acheté(s) sur ${items.size}"
+                  list.removeAllViews()
+
+                  if (items.isEmpty()) {
+                      list.addView(TextView(this).apply {
+                          text = "Ta liste est vide.\nAjoute ton premier produit !"
+                          setTextColor(Color.LTGRAY)
+                          textSize = 15f
+                          gravity = Gravity.CENTER
+                          setPadding(dp(8), dp(35), dp(8), dp(35))
+                      })
+                  }
+
+                  items.forEach { item ->
+                      val row = LinearLayout(this).apply {
+                          orientation = LinearLayout.HORIZONTAL
+                          gravity = Gravity.CENTER_VERTICAL
+                          setPadding(dp(8), dp(7), dp(8), dp(7))
+                          background = rounded(rowColor, 14)
+                      }
+
+                      val check = CheckBox(this).apply {
+                          isChecked = item.checked
+                          buttonTintList =
+                              android.content.res.ColorStateList.valueOf(purple)
+                          setOnClickListener {
+                              ShoppingStore.toggle(this@MainActivity, item.id)
+                              render()
+                          }
+                      }
+
+                      val label = TextView(this).apply {
+                          text = item.name
+                          textSize = 17f
+                          setTextColor(
+                              if (item.checked) Color.GRAY else Color.WHITE
+                          )
+                          if (item.checked) {
+                              paintFlags =
+                                  paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+                          }
+                      }
+
+                      row.addView(check)
+                      row.addView(
+                          label,
+                          LinearLayout.LayoutParams(0, -2, 1f)
+                      )
+
+                      val remove = TextView(this).apply {
+                          text = "✕"
+                          textSize = 20f
+                          setTextColor(purple)
+                          gravity = Gravity.CENTER
+                          setPadding(dp(14), dp(8), dp(8), dp(8))
+                          setOnClickListener {
+                              val remaining =
+                                  ShoppingStore.getItems(this@MainActivity)
+                                      .filterNot { it.id == item.id }
+                              ShoppingStore.saveItems(
+                                  this@MainActivity,
+                                  remaining
+                              )
+                              render()
+                          }
+                      }
+                      row.addView(remove)
+
+                      list.addView(
+                          row,
+                          LinearLayout.LayoutParams(-1, -2).apply {
+                              bottomMargin = dp(9)
+                          }
+                      )
+                  }
+              }
+          }
+          KOTLIN
+
+      - name: Fix Java compatibility
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          gradle = Path("source/MesCourses/app/build.gradle.kts")
+          content = gradle.read_text()
+
+          if "sourceCompatibility = JavaVersion.VERSION_17" not in content:
+              content = content.replace(
+                  "android {",
+                  """android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          """, 1)
+              gradle.write_text(content)
+
+          print("Configuration Java 17 verifiee.")
+          PY
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        run: gradle -p source/MesCourses :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MesCourses-APK
+          path: source/MesCourses/app/build/outputs/apk/debug/app-debug.apk
