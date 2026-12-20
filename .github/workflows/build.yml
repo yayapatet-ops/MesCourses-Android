@@ -47,6 +47,10 @@ jobs:
           print("Cibles Java et Kotlin alignées sur Java 17.")
           PY
 
+      - name: Show MainActivity source
+        run: |
+          nl -ba source/MesCourses/app/src/main/java/com/yayapatate/mescourses/MainActivity.kt | sed -n '20,36p'
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
