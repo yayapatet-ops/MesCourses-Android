@@ -1,4 +1,3 @@
-
 name: Build Mes Courses APK
 
 on:
@@ -22,6 +21,31 @@ jobs:
 
       - name: Extract project
         run: unzip -o MesCourses-projet-Android.zip -d source
+
+      - name: Align Java and Kotlin JVM targets
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("source/MesCourses/app/build.gradle.kts")
+          content = path.read_text()
+
+          if "sourceCompatibility = JavaVersion.VERSION_17" not in content:
+              marker = "android {"
+              if marker not in content:
+                  raise SystemExit("Bloc android introuvable")
+
+              addition = """android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          """
+              content = content.replace(marker, addition, 1)
+              path.write_text(content)
+
+          print("Cibles Java et Kotlin alignées sur Java 17.")
+          PY
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
