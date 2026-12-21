@@ -23,6 +23,41 @@ jobs:
       - name: Extract project
         run: unzip -o MesCourses-projet-Android.zip -d source
 
+      - name: Create Zaza launcher icon and app name
+        run: |
+          mkdir -p source/MesCourses/app/src/main/res/drawable
+          cat > source/MesCourses/app/src/main/res/drawable/zaza_launcher.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#100B20" android:pathData="M0,0h108v108h-108z"/>
+              <path android:fillColor="#FFD66E" android:pathData="M20,23a33,33 0,1 0,66 0a33,33 0,1 0,-66 0"/>
+              <path android:fillColor="#100B20" android:pathData="M44,15a31,31 0,1 0,48 47a31,31 0,0 1,-48 -47"/>
+              <path android:strokeColor="#E7C5FF" android:strokeWidth="2.2" android:fillColor="#00000000" android:pathData="M44,15a31,31 0,1 0,48 47a31,31 0,0 1,-48 -47"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M18,77l2.2,5.8 5.8,2.2 -5.8,2.2 -2.2,5.8 -2.2,-5.8 -5.8,-2.2 5.8,-2.2z"/>
+              <path android:fillColor="#E8C8FF" android:pathData="M82,13l1.5,4 4,1.5 -4,1.5 -1.5,4 -1.5,-4 -4,-1.5 4,-1.5z"/>
+              <path android:fillColor="#FFD66E" android:pathData="M83,83l1.3,3.2 3.2,1.3 -3.2,1.3 -1.3,3.2 -1.3,-3.2 -3.2,-1.3 3.2,-1.3z"/>
+              <path android:strokeColor="#A77BFF" android:strokeWidth="1.4" android:fillColor="#00000000" android:pathData="M12,12h84v84h-84z"/>
+          </vector>
+          XML
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          p = Path("source/MesCourses/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(p)
+          root = tree.getroot()
+          ns = "{http://schemas.android.com/apk/res/android}"
+          app = root.find("application")
+          app.set(ns + "icon", "@drawable/zaza_launcher")
+          app.set(ns + "roundIcon", "@drawable/zaza_launcher")
+          app.set(ns + "label", "Les courses de Zaza")
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          tree.write(p, encoding="utf-8", xml_declaration=True)
+          print("Icône et nom de l'application configurés.")
+          PY
+
+
       - name: Add eclipse header artwork
         run: |
           mkdir -p source/MesCourses/app/src/main/res/drawable
@@ -318,6 +353,10 @@ jobs:
                           setOnClickListener {
                               ShoppingStore.toggle(this@MainActivity, item.id)
                               render()
+                              val updated = ShoppingStore.getItems(this@MainActivity)
+                              if (updated.isNotEmpty() && updated.all { it.checked }) {
+                                  Toast.makeText(this@MainActivity, "Bravo ! Toutes les courses sont faites ! 💜✨", Toast.LENGTH_LONG).show()
+                              }
                           }
                       }
 
