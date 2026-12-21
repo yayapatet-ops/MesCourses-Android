@@ -129,6 +129,7 @@ jobs:
           import android.os.Bundle
           import android.view.Gravity
           import android.view.View
+          import android.view.ViewGroup
           import android.widget.*
           import org.json.JSONArray
           import org.json.JSONObject
@@ -157,6 +158,7 @@ jobs:
               )
               private lateinit var input: EditText
               private lateinit var itemList: LinearLayout
+              private lateinit var suggestionRow: LinearLayout
               private lateinit var count: TextView
               private lateinit var appTitle: TextView
               private var completionAnimationRunning = false
@@ -390,7 +392,7 @@ jobs:
                   val suggestionScroll = HorizontalScrollView(this).apply {
                       isHorizontalScrollBarEnabled = false
                   }
-                  val suggestionRow = LinearLayout(this).apply {
+                  suggestionRow = LinearLayout(this).apply {
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
                   }
@@ -479,33 +481,12 @@ jobs:
               }
 
               private fun renderSuggestions() {
-                  val suggestionRow = (rootView as? ViewGroup)?.let { root ->
-                      fun findRow(view: View): LinearLayout? {
-                          if (view is LinearLayout && view.childCount > 0) {
-                              for (i in 0 until view.childCount) {
-                                  val child = view.getChildAt(i)
-                                  if (child is HorizontalScrollView && child.childCount > 0) {
-                                      return child.getChildAt(0) as? LinearLayout
-                                  }
-                                  val found = findRow(child)
-                                  if (found != null) return found
-                              }
-                          } else if (view is ViewGroup) {
-                              for (i in 0 until view.childCount) {
-                                  val found = findRow(view.getChildAt(i))
-                                  if (found != null) return found
-                              }
-                          }
-                          return null
-                      }
-                      findRow(root)
-                  } ?: return
                   val products = listOf(
                       "Café" to "☕", "Chocolat" to "🍫", "Lait" to "🥛", "Biscuits" to "🍪",
                       "Fromage" to "🧀", "Chips" to "🥔", "Œufs" to "🥚", "Beurre" to "🧈",
                       "Pain" to "🥖", "Yaourts" to "🥣", "Bananes" to "🍌", "Pommes" to "🍎",
                       "Eau" to "💧", "Jus d'orange" to "🍊", "Pâtes" to "🍝", "Riz" to "🍚",
-                      " lessive" to "🧺", "Jambon" to "🥓", "Tomates" to "🍅", "Crème" to "🥛",
+                      "Lessive" to "🧺", "Jambon" to "🥓", "Tomates" to "🍅", "Crème" to "🥛",
                       "Thé" to "🍵", "Pizza" to "🍕", "Glace" to "🍨", "Papier toilette" to "🧻"
                   )
                   val present = allItems().map { it.name.trim().lowercase() }.toSet()
