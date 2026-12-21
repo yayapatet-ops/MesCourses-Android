@@ -375,6 +375,31 @@ jobs:
                   listPanel.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
                   root.addView(listPanel, LinearLayout.LayoutParams(-1, 0, 1f))
 
+                  val suggestionPanel = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(dp(10), dp(7), dp(10), dp(7))
+                      background = shape(panel, 16)
+                  }
+                  val suggestionTitle = TextView(this).apply {
+                      text = "✨ Suggestions"
+                      textSize = 15f
+                      typeface = Typeface.DEFAULT_BOLD
+                      setTextColor(pale)
+                  }
+                  suggestionPanel.addView(suggestionTitle, LinearLayout.LayoutParams(-1, dp(25)))
+                  val suggestionScroll = HorizontalScrollView(this).apply {
+                      isHorizontalScrollBarEnabled = false
+                  }
+                  val suggestionRow = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                  }
+                  suggestionScroll.addView(suggestionRow)
+                  suggestionPanel.addView(suggestionScroll, LinearLayout.LayoutParams(-1, dp(70)))
+                  root.addView(suggestionPanel, LinearLayout.LayoutParams(-1, dp(105)).apply {
+                      topMargin = dp(10)
+                  })
+
                   val clearPanel = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
                       gravity = Gravity.CENTER
@@ -443,7 +468,88 @@ jobs:
                   setContentView(root)
               }
 
+              private fun addSuggestedItem(name: String) {
+                  val items = allItems()
+                  if (items.any { it.name.equals(name, ignoreCase = true) }) return
+                  items.add(ZazaProduct(
+                      System.currentTimeMillis(), name, categoryFor(name), 1, false
+                  ))
+                  save(items)
+                  render()
+              }
+
+              private fun renderSuggestions() {
+                  val suggestionRow = (rootView as? ViewGroup)?.let { root ->
+                      fun findRow(view: View): LinearLayout? {
+                          if (view is LinearLayout && view.childCount > 0) {
+                              for (i in 0 until view.childCount) {
+                                  val child = view.getChildAt(i)
+                                  if (child is HorizontalScrollView && child.childCount > 0) {
+                                      return child.getChildAt(0) as? LinearLayout
+                                  }
+                                  val found = findRow(child)
+                                  if (found != null) return found
+                              }
+                          } else if (view is ViewGroup) {
+                              for (i in 0 until view.childCount) {
+                                  val found = findRow(view.getChildAt(i))
+                                  if (found != null) return found
+                              }
+                          }
+                          return null
+                      }
+                      findRow(root)
+                  } ?: return
+                  val products = listOf(
+                      "Café" to "☕", "Chocolat" to "🍫", "Lait" to "🥛", "Biscuits" to "🍪",
+                      "Fromage" to "🧀", "Chips" to "🥔", "Œufs" to "🥚", "Beurre" to "🧈",
+                      "Pain" to "🥖", "Yaourts" to "🥣", "Bananes" to "🍌", "Pommes" to "🍎",
+                      "Eau" to "💧", "Jus d'orange" to "🍊", "Pâtes" to "🍝", "Riz" to "🍚",
+                      " lessive" to "🧺", "Jambon" to "🥓", "Tomates" to "🍅", "Crème" to "🥛",
+                      "Thé" to "🍵", "Pizza" to "🍕", "Glace" to "🍨", "Papier toilette" to "🧻"
+                  )
+                  val present = allItems().map { it.name.trim().lowercase() }.toSet()
+                  val visible = products.filter { it.first.trim().lowercase() !in present }.take(8)
+                  suggestionRow.removeAllViews()
+                  if (visible.isEmpty()) {
+                      suggestionRow.addView(TextView(this).apply {
+                          text = "Tout est ajouté ! 💜"
+                          textSize = 13f
+                          setTextColor(Color.LTGRAY)
+                          gravity = Gravity.CENTER_VERTICAL
+                      })
+                  } else {
+                      visible.forEach { (name, emoji) ->
+                          val tile = LinearLayout(this).apply {
+                              orientation = LinearLayout.VERTICAL
+                              gravity = Gravity.CENTER
+                              background = shape(rowBg, 12, Color.rgb(82, 63, 110))
+                              setPadding(dp(5), dp(3), dp(5), dp(3))
+                              isClickable = true
+                              isFocusable = true
+                              setOnClickListener { addSuggestedItem(name.trim()) }
+                          }
+                          tile.addView(TextView(this).apply {
+                              text = emoji
+                              textSize = 23f
+                              gravity = Gravity.CENTER
+                          }, LinearLayout.LayoutParams(-1, dp(36)))
+                          tile.addView(TextView(this).apply {
+                              text = name.trim()
+                              textSize = 10f
+                              setTextColor(Color.WHITE)
+                              gravity = Gravity.CENTER
+                              maxLines = 1
+                          }, LinearLayout.LayoutParams(-1, dp(19)))
+                          suggestionRow.addView(tile, LinearLayout.LayoutParams(dp(72), dp(62)).apply {
+                              rightMargin = dp(7)
+                          })
+                      }
+                  }
+              }
+
               private fun render() {
+                  renderSuggestions()
                   val items = allItems()
                   val bought = items.count { it.checked }
                   count.text = "$bought acheté(s)  •  ${items.size} article(s) au total"
