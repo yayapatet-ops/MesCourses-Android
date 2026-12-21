@@ -89,6 +89,33 @@ jobs:
           </layer-list>
           XML
 
+
+      - name: Add constellation banner background
+        run: |
+          cat > source/MesCourses/app/src/main/res/drawable/zaza_banner_background.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item><shape android:shape="rectangle"><corners android:radius="20dp"/><gradient android:angle="0" android:startColor="#211039" android:centerColor="#111A31" android:endColor="#080F20"/><stroke android:width="2dp" android:color="#B653FF"/></shape></item>
+              <item android:left="3dp" android:top="3dp" android:right="3dp" android:bottom="3dp"><shape android:shape="rectangle"><corners android:radius="17dp"/><stroke android:width="1dp" android:color="#4B4CC2"/></shape></item>
+              <item android:width="3dp" android:height="3dp" android:gravity="top|left" android:left="10dp" android:top="9dp"><shape android:shape="oval"><solid android:color="#D9C7FF"/></shape></item>
+              <item android:width="1dp" android:height="1dp" android:gravity="top|left" android:left="32dp" android:top="24dp"><shape android:shape="oval"><solid android:color="#FFE7A3"/></shape></item>
+              <item android:width="4dp" android:height="4dp" android:gravity="top|left" android:left="52dp" android:top="8dp"><shape android:shape="oval"><solid android:color="#A9B7FF"/></shape></item>
+              <item android:width="2dp" android:height="2dp" android:gravity="top|left" android:left="82dp" android:top="29dp"><shape android:shape="oval"><solid android:color="#E9A8FF"/></shape></item>
+              <item android:width="3dp" android:height="3dp" android:gravity="top|right" android:right="18dp" android:top="10dp"><shape android:shape="oval"><solid android:color="#D9C7FF"/></shape></item>
+              <item android:width="1dp" android:height="1dp" android:gravity="top|right" android:right="40dp" android:top="27dp"><shape android:shape="oval"><solid android:color="#FFE7A3"/></shape></item>
+              <item android:width="3dp" android:height="3dp" android:gravity="bottom|left" android:left="16dp" android:bottom="12dp"><shape android:shape="oval"><solid android:color="#A9B7FF"/></shape></item>
+              <item android:width="2dp" android:height="2dp" android:gravity="bottom|left" android:left="42dp" android:bottom="8dp"><shape android:shape="oval"><solid android:color="#FFE7A3"/></shape></item>
+              <item android:width="3dp" android:height="3dp" android:gravity="bottom|right" android:right="20dp" android:bottom="11dp"><shape android:shape="oval"><solid android:color="#E9A8FF"/></shape></item>
+              <item android:width="2dp" android:height="2dp" android:gravity="bottom|right" android:right="52dp" android:bottom="25dp"><shape android:shape="oval"><solid android:color="#D9C7FF"/></shape></item>
+              <item android:width="3dp" android:height="3dp" android:gravity="top|left" android:left="19dp" android:top="38dp"><shape android:shape="oval"><solid android:color="#FFE7A3"/></shape></item>
+              <item android:width="2dp" android:height="2dp" android:gravity="top|left" android:left="26dp" android:top="33dp"><shape android:shape="oval"><solid android:color="#D9C7FF"/></shape></item>
+              <item android:width="1dp" android:height="1dp" android:gravity="top|left" android:left="33dp" android:top="41dp"><shape android:shape="oval"><solid android:color="#A9B7FF"/></shape></item>
+              <item android:width="3dp" android:height="3dp" android:gravity="bottom|right" android:right="96dp" android:bottom="35dp"><shape android:shape="oval"><solid android:color="#A9B7FF"/></shape></item>
+              <item android:width="2dp" android:height="2dp" android:gravity="bottom|right" android:right="89dp" android:bottom="41dp"><shape android:shape="oval"><solid android:color="#FFE7A3"/></shape></item>
+              <item android:width="1dp" android:height="1dp" android:gravity="bottom|right" android:right="84dp" android:bottom="32dp"><shape android:shape="oval"><solid android:color="#E9A8FF"/></shape></item>
+          </layer-list>
+          XML
+
       - name: Redesign MainActivity
         run: |
           cat > source/MesCourses/app/src/main/java/com/yayapatate/mescourses/MainActivity.kt <<'KOTLIN'
@@ -131,6 +158,8 @@ jobs:
               private lateinit var input: EditText
               private lateinit var itemList: LinearLayout
               private lateinit var count: TextView
+              private lateinit var appTitle: TextView
+              private var completionAnimationRunning = false
               private val prefs by lazy { getSharedPreferences("zaza_shopping_v2", MODE_PRIVATE) }
 
               private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -171,8 +200,35 @@ jobs:
               }
 
               private fun updateItem(id: Long, transform: (ZazaProduct) -> ZazaProduct) {
-                  save(allItems().map { if (it.id == id) transform(it) else it })
+                  val before = allItems()
+                  val after = before.map { if (it.id == id) transform(it) else it }
+                  val justCompleted = before.any { !it.checked } && after.isNotEmpty() && after.all { it.checked }
+                  save(after)
                   render()
+                  if (justCompleted) celebrateCompletion()
+              }
+
+              private fun celebrateCompletion() {
+                  if (completionAnimationRunning) return
+                  completionAnimationRunning = true
+                  appTitle.text = "Tout est acheté ! ✨"
+                  appTitle.animate().cancel()
+                  appTitle.scaleX = 0.75f
+                  appTitle.scaleY = 0.75f
+                  appTitle.rotation = -5f
+                  appTitle.animate().scaleX(1.12f).scaleY(1.12f).rotation(5f)
+                      .setDuration(320).withEndAction {
+                          appTitle.animate().scaleX(1f).scaleY(1f).rotation(0f).setDuration(260).start()
+                      }.start()
+                  Toast.makeText(this, "Bravo ! Liste terminée 🎉💜", Toast.LENGTH_LONG).show()
+                  android.os.Handler(mainLooper).postDelayed({
+                      appTitle.animate().cancel()
+                      appTitle.text = "Les courses de Zaza"
+                      appTitle.scaleX = 1f
+                      appTitle.scaleY = 1f
+                      appTitle.rotation = 0f
+                      completionAnimationRunning = false
+                  }, 2200)
               }
 
               private fun categoryFor(name: String): String {
@@ -232,7 +288,7 @@ jobs:
                   val header = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
                       gravity = Gravity.CENTER
-                      background = shape(panel, 20, purple)
+                      background = getDrawable(R.drawable.zaza_banner_background)
                       setPadding(dp(12), dp(12), dp(12), dp(12))
                   }
                   val eclipse = ImageView(this).apply {
@@ -243,7 +299,7 @@ jobs:
                       orientation = LinearLayout.VERTICAL
                       gravity = Gravity.CENTER
                   }
-                  val title = TextView(this).apply {
+                  appTitle = TextView(this).apply {
                       text = "Les courses de Zaza"
                       textSize = 22f
                       setTextColor(Color.WHITE)
@@ -257,7 +313,7 @@ jobs:
                       gravity = Gravity.CENTER
                       letterSpacing = 0.12f
                   }
-                  titleBlock.addView(title)
+                  titleBlock.addView(appTitle)
                   titleBlock.addView(bannerStars, LinearLayout.LayoutParams(-1, dp(24)))
                   header.orientation = LinearLayout.HORIZONTAL
                   header.gravity = Gravity.CENTER_VERTICAL
