@@ -106,7 +106,7 @@ jobs:
           import org.json.JSONArray
           import org.json.JSONObject
 
-          data class ShoppingItem(
+          data class ZazaProduct(
               val id: Long,
               val name: String,
               val category: String,
@@ -142,14 +142,14 @@ jobs:
                       if (stroke != Color.TRANSPARENT) setStroke(dp(1), stroke)
                   }
 
-              private fun allItems(): MutableList<ShoppingItem> {
-                  val result = mutableListOf<ShoppingItem>()
+              private fun allItems(): MutableList<ZazaProduct> {
+                  val result = mutableListOf<ZazaProduct>()
                   val raw = prefs.getString("items", "[]") ?: "[]"
                   try {
                       val array = JSONArray(raw)
                       for (i in 0 until array.length()) {
                           val o = array.getJSONObject(i)
-                          result.add(ShoppingItem(
+                          result.add(ZazaProduct(
                               o.optLong("id"), o.optString("name"),
                               o.optString("category", "Autres"),
                               o.optInt("quantity", 1).coerceAtLeast(1),
@@ -160,7 +160,7 @@ jobs:
                   return result
               }
 
-              private fun save(items: List<ShoppingItem>) {
+              private fun save(items: List<ZazaProduct>) {
                   val array = JSONArray()
                   items.forEach { item ->
                       array.put(JSONObject().apply {
@@ -172,7 +172,7 @@ jobs:
                   prefs.edit().putString("items", array.toString()).apply()
               }
 
-              private fun updateItem(id: Long, transform: (ShoppingItem) -> ShoppingItem) {
+              private fun updateItem(id: Long, transform: (ZazaProduct) -> ZazaProduct) {
                   save(allItems().map { if (it.id == id) transform(it) else it })
                   render()
               }
@@ -191,7 +191,7 @@ jobs:
                   if (existing != null) {
                       save(items.map { if (it.id == existing.id) it.copy(quantity = it.quantity + 1) else it })
                   } else {
-                      items.add(ShoppingItem(System.currentTimeMillis(), name, selectedCategory, 1, false))
+                      items.add(ZazaProduct(System.currentTimeMillis(), name, selectedCategory, 1, false))
                       save(items)
                   }
                   input.text.clear()
