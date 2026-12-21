@@ -95,336 +95,309 @@ jobs:
           package com.yayapatate.mescourses
 
           import android.app.Activity
+          import android.app.AlertDialog
           import android.graphics.Color
-          import android.graphics.Paint
-          import android.graphics.Canvas
           import android.graphics.Typeface
           import android.graphics.drawable.GradientDrawable
           import android.os.Bundle
           import android.view.Gravity
           import android.view.View
-          import android.widget.FrameLayout
-          import android.widget.ImageView
-          import android.view.KeyEvent
-          import android.view.inputmethod.EditorInfo
           import android.widget.*
+          import org.json.JSONArray
+          import org.json.JSONObject
+
+          data class ShoppingItem(
+              val id: Long,
+              val name: String,
+              val category: String,
+              val quantity: Int,
+              val checked: Boolean
+          )
 
           class MainActivity : Activity() {
-
-              private val backgroundColor = Color.rgb(12, 11, 17)
-              private val panelColor = Color.rgb(30, 25, 40)
-              private val rowColor = Color.rgb(40, 33, 53)
+              private val bg = Color.rgb(12, 11, 17)
+              private val panel = Color.rgb(30, 25, 40)
+              private val rowBg = Color.rgb(43, 36, 56)
               private val purple = Color.rgb(190, 135, 255)
-              private val softPurple = Color.rgb(225, 203, 255)
-
-              private lateinit var list: LinearLayout
+              private val pale = Color.rgb(230, 215, 255)
+              private val categories = listOf(
+                  "Fruits et légumes" to "🥦",
+                  "Frais" to "🧀",
+                  "Épicerie" to "🥫",
+                  "Boissons" to "🥤",
+                  "Entretien" to "🧽",
+                  "Autres" to "🛒"
+              )
+              private var selectedCategory = "Fruits et légumes"
               private lateinit var input: EditText
+              private lateinit var categoryStrip: LinearLayout
+              private lateinit var itemList: LinearLayout
               private lateinit var count: TextView
+              private val prefs by lazy { getSharedPreferences("zaza_shopping_v2", MODE_PRIVATE) }
 
-              private fun dp(value: Int): Int =
-                  (value * resources.displayMetrics.density).toInt()
-
-              private fun rounded(
-                  color: Int,
-                  radius: Int,
-                  strokeColor: Int = Color.TRANSPARENT
-              ): GradientDrawable {
-                  return GradientDrawable().apply {
-                      setColor(color)
-                      cornerRadius = dp(radius).toFloat()
-                      if (strokeColor != Color.TRANSPARENT) {
-                          setStroke(dp(1), strokeColor)
-                      }
+              private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+              private fun shape(color: Int, radius: Int, stroke: Int = Color.TRANSPARENT) =
+                  GradientDrawable().apply {
+                      setColor(color); cornerRadius = dp(radius).toFloat()
+                      if (stroke != Color.TRANSPARENT) setStroke(dp(1), stroke)
                   }
+
+              private fun allItems(): MutableList<ShoppingItem> {
+                  val result = mutableListOf<ShoppingItem>()
+                  val raw = prefs.getString("items", "[]") ?: "[]"
+                  try {
+                      val array = JSONArray(raw)
+                      for (i in 0 until array.length()) {
+                          val o = array.getJSONObject(i)
+                          result.add(ShoppingItem(
+                              o.optLong("id"), o.optString("name"),
+                              o.optString("category", "Autres"),
+                              o.optInt("quantity", 1).coerceAtLeast(1),
+                              o.optBoolean("checked")
+                          ))
+                      }
+                  } catch (_: Exception) { }
+                  return result
               }
 
+              private fun save(items: List<ShoppingItem>) {
+                  val array = JSONArray()
+                  items.forEach { item ->
+                      array.put(JSONObject().apply {
+                          put("id", item.id); put("name", item.name)
+                          put("category", item.category); put("quantity", item.quantity)
+                          put("checked", item.checked)
+                      })
+                  }
+                  prefs.edit().putString("items", array.toString()).apply()
+              }
 
-              private inner class StarFieldView(context: android.content.Context) : View(context) {
-                  private val starPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-                  private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = Color.rgb(104, 91, 166)
-                      alpha = 115
-                      strokeWidth = dp(1).toFloat()
+              private fun updateItem(id: Long, transform: (ShoppingItem) -> ShoppingItem) {
+                  save(allItems().map { if (it.id == id) transform(it) else it })
+                  render()
+              }
+
+              private fun addItem() {
+                  val name = input.text.toString().trim()
+                  if (name.isEmpty()) {
+                      input.error = "Écris un article"
+                      return
                   }
-                  private val stars = arrayOf(
-                      floatArrayOf(.04f,.22f,2.1f), floatArrayOf(.13f,.72f,1.3f),
-                      floatArrayOf(.22f,.17f,1.5f), floatArrayOf(.31f,.83f,1.8f),
-                      floatArrayOf(.39f,.27f,1.2f), floatArrayOf(.49f,.12f,2.0f),
-                      floatArrayOf(.58f,.78f,1.4f), floatArrayOf(.68f,.18f,1.7f),
-                      floatArrayOf(.77f,.83f,1.3f), floatArrayOf(.87f,.24f,2.0f),
-                      floatArrayOf(.96f,.69f,1.5f), floatArrayOf(.09f,.48f,1.1f),
-                      floatArrayOf(.17f,.31f,1.0f), floatArrayOf(.20f,.39f,1.6f),
-                      floatArrayOf(.24f,.32f,1.0f), floatArrayOf(.78f,.36f,1.6f),
-                      floatArrayOf(.82f,.29f,1.0f), floatArrayOf(.85f,.40f,1.2f),
-                      floatArrayOf(.06f,.08f,1.2f), floatArrayOf(.12f,.91f,1.4f),
-                      floatArrayOf(.28f,.61f,1.1f), floatArrayOf(.35f,.08f,1.0f),
-                      floatArrayOf(.43f,.65f,1.6f), floatArrayOf(.53f,.91f,1.2f),
-                      floatArrayOf(.61f,.36f,1.1f), floatArrayOf(.72f,.06f,1.3f),
-                      floatArrayOf(.74f,.58f,1.2f), floatArrayOf(.91f,.51f,1.4f),
-                      floatArrayOf(.94f,.91f,1.1f), floatArrayOf(.31f,.45f,1.0f),
-                      floatArrayOf(.55f,.52f,1.3f), floatArrayOf(.04f,.62f,1.2f),
-                      floatArrayOf(.89f,.08f,1.1f), floatArrayOf(.66f,.94f,1.0f)
-                  )
-                  override fun onDraw(canvas: Canvas) {
-                      super.onDraw(canvas)
-                      val w = width.toFloat()
-                      val h = height.toFloat()
-                      val groups = arrayOf(
-                          intArrayOf(12, 13, 14), intArrayOf(15, 16, 17),
-                          intArrayOf(18, 19, 20, 21), intArrayOf(22, 23, 24, 25),
-                          intArrayOf(26, 27, 28), intArrayOf(29, 30, 31, 32, 33)
-                      )
-                      groups.forEach { group ->
-                          for (i in 0 until group.size - 1) {
-                              val a = stars[group[i]]
-                              val b = stars[group[i + 1]]
-                              canvas.drawLine(a[0] * w, a[1] * h, b[0] * w, b[1] * h, linePaint)
-                          }
-                      }
-                      stars.forEachIndexed { index, star ->
-                          starPaint.color = when (index % 4) {
-                              0 -> Color.rgb(255, 231, 163)
-                              1 -> Color.rgb(217, 199, 255)
-                              2 -> Color.rgb(169, 183, 255)
-                              else -> Color.rgb(233, 168, 255)
-                          }
-                          starPaint.alpha = if (index % 5 == 0) 255 else 190
-                          canvas.drawCircle(star[0] * w, star[1] * h, dp(1).toFloat() * star[2], starPaint)
-                      }
+                  val items = allItems()
+                  val existing = items.firstOrNull {
+                      it.name.equals(name, ignoreCase = true) &&
+                      it.category == selectedCategory && !it.checked
                   }
+                  if (existing != null) {
+                      save(items.map { if (it.id == existing.id) it.copy(quantity = it.quantity + 1) else it })
+                  } else {
+                      items.add(ShoppingItem(System.currentTimeMillis(), name, selectedCategory, 1, false))
+                      save(items)
+                  }
+                  input.text.clear()
+                  render()
               }
 
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
-                  window.statusBarColor = backgroundColor
-                  window.navigationBarColor = backgroundColor
+                  window.statusBarColor = bg
+                  window.navigationBarColor = bg
                   buildScreen()
                   render()
-              }
-
-              private fun addProduct() {
-                  val product = input.text.toString().trim()
-                  if (product.isNotEmpty()) {
-                      ShoppingStore.add(this, product)
-                      input.text.clear()
-                      render()
-                  }
               }
 
               private fun buildScreen() {
                   val root = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
-                      setPadding(dp(20), dp(28), dp(20), dp(16))
-                      setBackgroundColor(backgroundColor)
+                      setPadding(dp(18), dp(24), dp(18), dp(14))
+                      setBackgroundColor(bg)
                   }
 
-                  val header = FrameLayout(this).apply {
-                      addView(StarFieldView(this@MainActivity), FrameLayout.LayoutParams(-1, -1))
+                  val header = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      gravity = Gravity.CENTER
+                      background = shape(panel, 20, purple)
+                      setPadding(dp(12), dp(12), dp(12), dp(12))
                   }
-                  val eclipse = ImageView(this).apply {
-                      setImageResource(R.drawable.eclipse_badge)
-                      scaleType = ImageView.ScaleType.FIT_CENTER
-                  }
-                  header.addView(eclipse, FrameLayout.LayoutParams(dp(58), dp(58), Gravity.CENTER_VERTICAL or Gravity.START).apply { leftMargin = dp(4) })
                   val title = TextView(this).apply {
-                      text = "Les courses de Zaza"
-                      textSize = 21f
+                      text = "🛒  Les courses de Zaza"
+                      textSize = 22f
                       setTextColor(Color.WHITE)
                       typeface = Typeface.DEFAULT_BOLD
                       gravity = Gravity.CENTER
                   }
-                  header.addView(title, FrameLayout.LayoutParams(-1, -1))
-                  root.addView(header, LinearLayout.LayoutParams(-1, dp(76)).apply { bottomMargin = dp(12) })
+                  val subtitle = TextView(this).apply {
+                      text = "La liste de courses, toute simple 💜"
+                      textSize = 13f
+                      setTextColor(pale)
+                      gravity = Gravity.CENTER
+                  }
+                  header.addView(title)
+                  header.addView(subtitle)
+                  root.addView(header, LinearLayout.LayoutParams(-1, dp(82)).apply { bottomMargin = dp(14) })
+
+                  count = TextView(this).apply {
+                      textSize = 14f
+                      setTextColor(pale)
+                      gravity = Gravity.CENTER_VERTICAL
+                  }
+                  root.addView(count, LinearLayout.LayoutParams(-1, dp(30)))
+
+                  val catScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+                  categoryStrip = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                  }
+                  catScroll.addView(categoryStrip)
+                  root.addView(catScroll, LinearLayout.LayoutParams(-1, dp(58)).apply { bottomMargin = dp(12) })
 
                   input = EditText(this).apply {
-                      hint = "Quel produit ajouter ?"
-                      setHintTextColor(Color.rgb(155, 145, 165))
+                      hint = "Ajouter un article…"
+                      setHintTextColor(Color.rgb(160, 150, 170))
                       setTextColor(Color.WHITE)
-                      textSize = 17f
+                      textSize = 16f
                       setSingleLine(true)
-                      imeOptions = EditorInfo.IME_ACTION_DONE
-                      setPadding(dp(18), 0, dp(18), 0)
-                      background = rounded(panelColor, 16, purple)
-                      setOnEditorActionListener { _, actionId, event ->
-                          if (actionId == EditorInfo.IME_ACTION_DONE ||
-                              (actionId == EditorInfo.IME_NULL &&
-                              event?.keyCode == KeyEvent.KEYCODE_ENTER)) {
-                              addProduct()
-                              true
-                          } else {
-                              false
-                          }
+                      imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+                      setPadding(dp(15), 0, dp(12), 0)
+                      background = shape(panel, 14, purple)
+                      setOnEditorActionListener { _, action, _ ->
+                          if (action == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) { addItem(); true } else false
                       }
                   }
-                  root.addView(input, LinearLayout.LayoutParams(-1, dp(62)))
-
-                  val addButton = TextView(this).apply {
-                      text = "+   Ajouter"
-                      textSize = 18f
-                      setTextColor(Color.WHITE)
+                  val add = TextView(this).apply {
+                      text = "+ Ajouter"
+                      textSize = 16f
                       typeface = Typeface.DEFAULT_BOLD
+                      setTextColor(Color.WHITE)
                       gravity = Gravity.CENTER
-                      background = rounded(purple, 16)
-                      setOnClickListener { addProduct() }
+                      background = shape(purple, 14)
+                      setOnClickListener { addItem() }
                   }
-                  root.addView(
-                      addButton,
-                      LinearLayout.LayoutParams(-1, dp(58)).apply {
-                          topMargin = dp(12)
-                          bottomMargin = dp(22)
-                      }
-                  )
+                  val addRow = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      addView(input, LinearLayout.LayoutParams(0, dp(54), 1f))
+                      addView(add, LinearLayout.LayoutParams(dp(112), dp(54)).apply { leftMargin = dp(8) })
+                  }
+                  root.addView(addRow, LinearLayout.LayoutParams(-1, dp(54)).apply { bottomMargin = dp(14) })
 
                   val listPanel = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
-                      setPadding(dp(14), dp(16), dp(14), dp(12))
-                      background = rounded(panelColor, 20)
+                      setPadding(dp(12), dp(12), dp(12), dp(8))
+                      background = shape(panel, 18)
                   }
-
-                  count = TextView(this).apply {
-                      textSize = 13f
-                      setTextColor(softPurple)
-                      setPadding(0, dp(5), 0, dp(12))
+                  val sectionTitle = TextView(this).apply {
+                      text = "Ma liste"
+                      textSize = 17f
+                      typeface = Typeface.DEFAULT_BOLD
+                      setTextColor(Color.WHITE)
                   }
-                  listPanel.addView(count)
-
-                  val scroll = ScrollView(this).apply {
-                      isFillViewport = true
-                  }
-
-                  list = LinearLayout(this).apply {
-                      orientation = LinearLayout.VERTICAL
-                  }
-                  scroll.addView(list)
-
-                  listPanel.addView(
-                      scroll,
-                      LinearLayout.LayoutParams(-1, 0, 1f)
-                  )
-
-                  root.addView(
-                      listPanel,
-                      LinearLayout.LayoutParams(-1, 0, 1f)
-                  )
+                  listPanel.addView(sectionTitle, LinearLayout.LayoutParams(-1, dp(30)))
+                  val scroll = ScrollView(this).apply { isFillViewport = true }
+                  itemList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                  scroll.addView(itemList)
+                  listPanel.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+                  root.addView(listPanel, LinearLayout.LayoutParams(-1, 0, 1f))
 
                   val clear = TextView(this).apply {
                       text = "Maintenir pour vider toute la liste"
                       textSize = 14f
-                      setTextColor(softPurple)
+                      setTextColor(pale)
                       gravity = Gravity.CENTER
-                      background = rounded(rowColor, 14)
-                      isLongClickable = true
-                      setOnClickListener { /* Un appui simple ne fait rien. */ }
+                      background = shape(rowBg, 14)
+                      setOnClickListener { }
                       setOnLongClickListener {
-                          if (ShoppingStore.getItems(this@MainActivity).isNotEmpty()) {
-                              ShoppingStore.saveItems(this@MainActivity, emptyList())
+                          if (allItems().isNotEmpty()) {
+                              save(emptyList())
                               render()
                               Toast.makeText(this@MainActivity, "Liste vidée 💜", Toast.LENGTH_SHORT).show()
                           }
                           true
                       }
                   }
-                  root.addView(
-                      clear,
-                      LinearLayout.LayoutParams(-1, dp(50)).apply {
-                          topMargin = dp(14)
-                      }
-                  )
-
-                  val footer = TextView(this).apply {
-                      text = "Bonnes courses ! 💜"
-                      textSize = 13f
-                      setTextColor(Color.GRAY)
-                      gravity = Gravity.CENTER
-                      setPadding(0, dp(10), 0, 0)
-                  }
-                  root.addView(footer)
-
+                  root.addView(clear, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(12) })
                   setContentView(root)
               }
 
               private fun render() {
-                  val items = ShoppingStore.getItems(this)
-                  val checked = items.count { it.checked }
-
-                  count.text = "$checked article(s) acheté(s) sur ${items.size}"
-                  list.removeAllViews()
-
-                  if (items.isEmpty()) {
-                      list.addView(TextView(this).apply {
-                          text = "Ta liste est vide.\nAjoute ton premier produit !"
-                          setTextColor(Color.LTGRAY)
-                          textSize = 15f
+                  val items = allItems()
+                  val bought = items.count { it.checked }
+                  count.text = "$bought acheté(s)  •  ${items.size} article(s) au total"
+                  categoryStrip.removeAllViews()
+                  categories.forEach { (name, emoji) ->
+                      val selected = name == selectedCategory
+                      val chip = TextView(this).apply {
+                          text = "$emoji  $name"
+                          textSize = 13f
+                          typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                          setTextColor(if (selected) Color.WHITE else pale)
                           gravity = Gravity.CENTER
-                          setPadding(dp(8), dp(35), dp(8), dp(35))
-                      })
+                          setPadding(dp(12), dp(9), dp(12), dp(9))
+                          background = shape(if (selected) Color.rgb(105, 70, 145) else rowBg, 22,
+                              if (selected) purple else Color.TRANSPARENT)
+                          setOnClickListener { selectedCategory = name; render() }
+                      }
+                      categoryStrip.addView(chip, LinearLayout.LayoutParams(-2, dp(42)).apply { rightMargin = dp(7) })
                   }
 
-                  items.forEach { item ->
+                  itemList.removeAllViews()
+                  val shown = items.filter { it.category == selectedCategory }
+                  if (shown.isEmpty()) {
+                      itemList.addView(TextView(this).apply {
+                          text = "Rien dans cette catégorie pour le moment.\nAjoute ton premier article !"
+                          textSize = 15f
+                          setTextColor(Color.LTGRAY)
+                          gravity = Gravity.CENTER
+                          setPadding(dp(8), dp(34), dp(8), dp(34))
+                      })
+                  }
+                  shown.forEach { item ->
                       val row = LinearLayout(this).apply {
                           orientation = LinearLayout.HORIZONTAL
                           gravity = Gravity.CENTER_VERTICAL
-                          setPadding(dp(8), dp(7), dp(8), dp(7))
-                          background = rounded(rowColor, 14)
+                          setPadding(dp(7), dp(7), dp(7), dp(7))
+                          background = shape(rowBg, 13)
                       }
-
                       val check = CheckBox(this).apply {
                           isChecked = item.checked
-                          buttonTintList =
-                              android.content.res.ColorStateList.valueOf(purple)
-                          setOnClickListener {
-                              ShoppingStore.toggle(this@MainActivity, item.id)
-                              render()
-                              val updated = ShoppingStore.getItems(this@MainActivity)
-                              if (updated.isNotEmpty() && updated.all { it.checked }) {
-                                  Toast.makeText(this@MainActivity, "Bravo ! Toutes les courses sont faites ! 💜✨", Toast.LENGTH_LONG).show()
-                              }
-                          }
+                          buttonTintList = android.content.res.ColorStateList.valueOf(purple)
+                          setOnClickListener { updateItem(item.id) { it.copy(checked = !it.checked) } }
                       }
-
                       val label = TextView(this).apply {
                           text = item.name
-                          textSize = 17f
-                          setTextColor(
-                              if (item.checked) Color.GRAY else Color.WHITE
-                          )
-                          if (item.checked) {
-                              paintFlags =
-                                  paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
-                          }
+                          textSize = 16f
+                          setTextColor(if (item.checked) Color.GRAY else Color.WHITE)
+                          if (item.checked) paintFlags = paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
                       }
-
                       row.addView(check)
-                      row.addView(
-                          label,
-                          LinearLayout.LayoutParams(0, -2, 1f)
-                      )
-
-                      val remove = TextView(this).apply {
-                          text = "✕"
-                          textSize = 20f
-                          setTextColor(purple)
-                          gravity = Gravity.CENTER
-                          setPadding(dp(14), dp(8), dp(8), dp(8))
+                      row.addView(label, LinearLayout.LayoutParams(0, -2, 1f))
+                      val minus = TextView(this).apply {
+                          text = "−"; textSize = 22f; setTextColor(pale); gravity = Gravity.CENTER
+                          setPadding(dp(7), 0, dp(7), 0)
                           setOnClickListener {
-                              val remaining =
-                                  ShoppingStore.getItems(this@MainActivity)
-                                      .filterNot { it.id == item.id }
-                              ShoppingStore.saveItems(
-                                  this@MainActivity,
-                                  remaining
-                              )
-                              render()
+                              if (item.quantity <= 1) {
+                                  Toast.makeText(this@MainActivity, "Quantité minimale : 1", Toast.LENGTH_SHORT).show()
+                              } else updateItem(item.id) { it.copy(quantity = it.quantity - 1) }
                           }
                       }
-                      row.addView(remove)
-
-                      list.addView(
-                          row,
-                          LinearLayout.LayoutParams(-1, -2).apply {
-                              bottomMargin = dp(9)
-                          }
-                      )
+                      val qty = TextView(this).apply {
+                          text = item.quantity.toString(); textSize = 16f; typeface = Typeface.DEFAULT_BOLD
+                          setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                      }
+                      val plus = TextView(this).apply {
+                          text = "+"; textSize = 21f; setTextColor(pale); gravity = Gravity.CENTER
+                          setPadding(dp(7), 0, dp(7), 0)
+                          setOnClickListener { updateItem(item.id) { it.copy(quantity = it.quantity + 1) } }
+                      }
+                      val delete = TextView(this).apply {
+                          text = "✕"; textSize = 17f; setTextColor(purple); gravity = Gravity.CENTER
+                          setPadding(dp(9), 0, dp(5), 0)
+                          setOnClickListener { save(allItems().filterNot { it.id == item.id }); render() }
+                      }
+                      row.addView(minus)
+                      row.addView(qty, LinearLayout.LayoutParams(dp(24), -2))
+                      row.addView(plus)
+                      row.addView(delete)
+                      itemList.addView(row, LinearLayout.LayoutParams(-1, dp(56)).apply { bottomMargin = dp(7) })
                   }
               }
           }
