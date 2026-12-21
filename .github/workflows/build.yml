@@ -92,30 +92,15 @@ jobs:
                       setBackgroundColor(backgroundColor)
                   }
 
-                  val basket = TextView(this).apply {
-                      text = "🛒"
-                      textSize = 38f
-                      gravity = Gravity.CENTER
-                  }
-                  root.addView(basket, LinearLayout.LayoutParams(-1, dp(54)))
-
                   val title = TextView(this).apply {
-                      text = "Mes Courses"
-                      textSize = 30f
+                      text = "Les courses de Zaza"
+                      textSize = 27f
                       setTextColor(Color.WHITE)
                       typeface = Typeface.DEFAULT_BOLD
                       gravity = Gravity.CENTER
+                      setPadding(0, dp(8), 0, dp(28))
                   }
                   root.addView(title)
-
-                  val subtitle = TextView(this).apply {
-                      text = "Ma petite liste, toute simple"
-                      textSize = 14f
-                      setTextColor(softPurple)
-                      gravity = Gravity.CENTER
-                      setPadding(0, dp(5), 0, dp(24))
-                  }
-                  root.addView(subtitle)
 
                   input = EditText(this).apply {
                       hint = "Quel produit ajouter ?"
