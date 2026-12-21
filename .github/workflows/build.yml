@@ -128,9 +128,7 @@ jobs:
                   "Entretien" to "🧽",
                   "Autres" to "🛒"
               )
-              private var selectedCategory = "Fruits et légumes"
               private lateinit var input: EditText
-              private lateinit var categoryStrip: LinearLayout
               private lateinit var itemList: LinearLayout
               private lateinit var count: TextView
               private val prefs by lazy { getSharedPreferences("zaza_shopping_v2", MODE_PRIVATE) }
@@ -177,21 +175,39 @@ jobs:
                   render()
               }
 
+              private fun categoryFor(name: String): String {
+                  val n = name.lowercase()
+                  val fruit = listOf("pomme","poire","banane","orange","citron","clémentine","kiwi","fraise","raisin","tomate","salade","carotte","courgette","brocoli","oignon","ail","pomme de terre","patate","avocat","concombre","poivron","aubergine","champignon","fruit","légume")
+                  val fresh = listOf("lait","yaourt","yogourt","fromage","beurre","crème","creme","œuf","oeuf","jambon","poulet","viande","poisson","saumon","saucisse","diot","steak","charcuterie")
+                  val drinks = listOf("eau","jus","soda","coca","limonade","sirop","café","cafe","thé","the","bière","vin","porto","boisson")
+                  val cleaning = listOf("lessive","liquide vaisselle","éponge","eponge","nettoyant","javel","détergent","detergent","sac poubelle","papier toilette","essuie-tout","sopalin","ménage","menage")
+                  val grocery = listOf("pâte","pates","pâtes","riz","farine","sucre","sel","huile","vinaigre","conserve","thon","lentille","pois chiche","haricot sec","biscuit","chocolat","confiture","céréale","cereale","pain","farine","épice","epice","sauce")
+                  return when {
+                      fruit.any { n.contains(it) } -> "Fruits et légumes"
+                      fresh.any { n.contains(it) } -> "Frais"
+                      drinks.any { n.contains(it) } -> "Boissons"
+                      cleaning.any { n.contains(it) } -> "Entretien"
+                      grocery.any { n.contains(it) } -> "Épicerie"
+                      else -> "Autres"
+                  }
+              }
+
               private fun addItem() {
                   val name = input.text.toString().trim()
                   if (name.isEmpty()) {
                       input.error = "Écris un article"
                       return
                   }
+                  val category = categoryFor(name)
                   val items = allItems()
                   val existing = items.firstOrNull {
                       it.name.equals(name, ignoreCase = true) &&
-                      it.category == selectedCategory && !it.checked
+                      it.category == category && !it.checked
                   }
                   if (existing != null) {
                       save(items.map { if (it.id == existing.id) it.copy(quantity = it.quantity + 1) else it })
                   } else {
-                      items.add(ZazaProduct(System.currentTimeMillis(), name, selectedCategory, 1, false))
+                      items.add(ZazaProduct(System.currentTimeMillis(), name, category, 1, false))
                       save(items)
                   }
                   input.text.clear()
@@ -219,22 +235,22 @@ jobs:
                       background = shape(panel, 20, purple)
                       setPadding(dp(12), dp(12), dp(12), dp(12))
                   }
+                  val eclipse = ImageView(this).apply {
+                      setImageResource(com.yayapatate.mescourses.R.drawable.eclipse_badge)
+                      scaleType = ImageView.ScaleType.FIT_CENTER
+                  }
                   val title = TextView(this).apply {
-                      text = "🛒  Les courses de Zaza"
+                      text = "Les courses de Zaza"
                       textSize = 22f
                       setTextColor(Color.WHITE)
                       typeface = Typeface.DEFAULT_BOLD
                       gravity = Gravity.CENTER
                   }
-                  val subtitle = TextView(this).apply {
-                      text = "La liste de courses, toute simple 💜"
-                      textSize = 13f
-                      setTextColor(pale)
-                      gravity = Gravity.CENTER
-                  }
-                  header.addView(title)
-                  header.addView(subtitle)
-                  root.addView(header, LinearLayout.LayoutParams(-1, dp(82)).apply { bottomMargin = dp(14) })
+                  header.orientation = LinearLayout.HORIZONTAL
+                  header.gravity = Gravity.CENTER_VERTICAL
+                  header.addView(eclipse, LinearLayout.LayoutParams(dp(66), dp(66)).apply { rightMargin = dp(12) })
+                  header.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
+                  root.addView(header, LinearLayout.LayoutParams(-1, dp(90)).apply { bottomMargin = dp(14) })
 
                   count = TextView(this).apply {
                       textSize = 14f
@@ -242,14 +258,6 @@ jobs:
                       gravity = Gravity.CENTER_VERTICAL
                   }
                   root.addView(count, LinearLayout.LayoutParams(-1, dp(30)))
-
-                  val catScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
-                  categoryStrip = LinearLayout(this).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                      gravity = Gravity.CENTER_VERTICAL
-                  }
-                  catScroll.addView(categoryStrip)
-                  root.addView(catScroll, LinearLayout.LayoutParams(-1, dp(58)).apply { bottomMargin = dp(12) })
 
                   input = EditText(this).apply {
                       hint = "Ajouter un article…"
@@ -298,23 +306,71 @@ jobs:
                   listPanel.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
                   root.addView(listPanel, LinearLayout.LayoutParams(-1, 0, 1f))
 
+                  val clearPanel = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      gravity = Gravity.CENTER
+                      background = shape(rowBg, 14)
+                      setPadding(dp(12), dp(5), dp(12), dp(5))
+                  }
                   val clear = TextView(this).apply {
                       text = "Maintenir pour vider toute la liste"
                       textSize = 14f
                       setTextColor(pale)
                       gravity = Gravity.CENTER
-                      background = shape(rowBg, 14)
-                      setOnClickListener { }
-                      setOnLongClickListener {
-                          if (allItems().isNotEmpty()) {
-                              save(emptyList())
-                              render()
-                              Toast.makeText(this@MainActivity, "Liste vidée 💜", Toast.LENGTH_SHORT).show()
-                          }
-                          true
+                  }
+                  val holdProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                      max = 100
+                      progress = 0
+                      progressTintList = android.content.res.ColorStateList.valueOf(purple)
+                      progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(75, 62, 90))
+                      visibility = View.GONE
+                  }
+                  clearPanel.addView(clear, LinearLayout.LayoutParams(-1, dp(28)))
+                  clearPanel.addView(holdProgress, LinearLayout.LayoutParams(-1, dp(5)))
+                  val holdHandler = android.os.Handler(mainLooper)
+                  var holdProgressValue = 0
+                  var holdActive = false
+                  val holdTick = object : Runnable {
+                      override fun run() {
+                          if (!holdActive) return
+                          holdProgressValue = (holdProgressValue + 5).coerceAtMost(100)
+                          holdProgress.progress = holdProgressValue
+                          if (holdProgressValue >= 100) {
+                              holdActive = false
+                              holdProgress.visibility = View.GONE
+                              holdProgress.progress = 0
+                              if (allItems().isNotEmpty()) {
+                                  save(emptyList())
+                                  render()
+                                  Toast.makeText(this@MainActivity, "Liste vidée 💜", Toast.LENGTH_SHORT).show()
+                              }
+                          } else holdHandler.postDelayed(this, 45)
                       }
                   }
-                  root.addView(clear, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(12) })
+                  clearPanel.setOnTouchListener { _, event ->
+                      when (event.action) {
+                          android.view.MotionEvent.ACTION_DOWN -> {
+                              holdActive = true
+                              holdProgressValue = 0
+                              holdProgress.progress = 0
+                              holdProgress.visibility = View.VISIBLE
+                              holdHandler.removeCallbacks(holdTick)
+                              holdHandler.postDelayed(holdTick, 45)
+                              true
+                          }
+                          android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                              val completed = holdProgressValue >= 100
+                              holdActive = false
+                              holdHandler.removeCallbacks(holdTick)
+                              holdProgress.visibility = View.GONE
+                              holdProgress.progress = 0
+                              if (!completed) Toast.makeText(this, "Maintien interrompu", Toast.LENGTH_SHORT).show()
+                              true
+                          }
+                          else -> true
+                      }
+                  }
+                  root.addView(clearPanel, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(12) })
                   setContentView(root)
               }
 
@@ -322,35 +378,27 @@ jobs:
                   val items = allItems()
                   val bought = items.count { it.checked }
                   count.text = "$bought acheté(s)  •  ${items.size} article(s) au total"
-                  categoryStrip.removeAllViews()
-                  categories.forEach { (name, emoji) ->
-                      val selected = name == selectedCategory
-                      val chip = TextView(this).apply {
-                          text = "$emoji  $name"
-                          textSize = 13f
-                          typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                          setTextColor(if (selected) Color.WHITE else pale)
-                          gravity = Gravity.CENTER
-                          setPadding(dp(12), dp(9), dp(12), dp(9))
-                          background = shape(if (selected) Color.rgb(105, 70, 145) else rowBg, 22,
-                              if (selected) purple else Color.TRANSPARENT)
-                          setOnClickListener { selectedCategory = name; render() }
-                      }
-                      categoryStrip.addView(chip, LinearLayout.LayoutParams(-2, dp(42)).apply { rightMargin = dp(7) })
-                  }
-
                   itemList.removeAllViews()
-                  val shown = items.filter { it.category == selectedCategory }
-                  if (shown.isEmpty()) {
+                  if (items.isEmpty()) {
                       itemList.addView(TextView(this).apply {
-                          text = "Rien dans cette catégorie pour le moment.\nAjoute ton premier article !"
+                          text = "Ta liste est encore vide.\nAjoute un article pour commencer !"
                           textSize = 15f
                           setTextColor(Color.LTGRAY)
                           gravity = Gravity.CENTER
                           setPadding(dp(8), dp(34), dp(8), dp(34))
                       })
                   }
-                  shown.forEach { item ->
+                  categories.forEach { (categoryName, emoji) ->
+                      val grouped = items.filter { it.category == categoryName }
+                      if (grouped.isNotEmpty()) {
+                          itemList.addView(TextView(this).apply {
+                              text = "$emoji  $categoryName"
+                              textSize = 15f
+                              typeface = Typeface.DEFAULT_BOLD
+                              setTextColor(pale)
+                              setPadding(dp(5), dp(10), dp(5), dp(7))
+                          })
+                          grouped.forEach { item ->
                       val row = LinearLayout(this).apply {
                           orientation = LinearLayout.HORIZONTAL
                           gravity = Gravity.CENTER_VERTICAL
@@ -397,7 +445,8 @@ jobs:
                       row.addView(qty, LinearLayout.LayoutParams(dp(24), -2))
                       row.addView(plus)
                       row.addView(delete)
-                      itemList.addView(row, LinearLayout.LayoutParams(-1, dp(56)).apply { bottomMargin = dp(7) })
+                          itemList.addView(row, LinearLayout.LayoutParams(-1, dp(56)).apply { bottomMargin = dp(7) })
+                      }
                   }
               }
           }
