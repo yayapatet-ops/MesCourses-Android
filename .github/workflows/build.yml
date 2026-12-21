@@ -23,6 +23,33 @@ jobs:
       - name: Extract project
         run: unzip -o MesCourses-projet-Android.zip -d source
 
+      - name: Add eclipse header artwork
+        run: |
+          mkdir -p source/MesCourses/app/src/main/res/drawable
+          cat > source/MesCourses/app/src/main/res/drawable/eclipse_badge.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:width="70dp" android:height="70dp" android:gravity="center">
+                  <shape android:shape="oval">
+                      <gradient android:type="radial" android:gradientRadius="44dp" android:startColor="#FFFFFF" android:centerColor="#FFD66E" android:endColor="#FF7138"/>
+                      <stroke android:width="2dp" android:color="#FFF0B8"/>
+                  </shape>
+              </item>
+              <item android:width="62dp" android:height="62dp" android:gravity="center" android:left="23dp">
+                  <shape android:shape="oval">
+                      <solid android:color="#100B20"/>
+                      <stroke android:width="2dp" android:color="#E7C5FF"/>
+                  </shape>
+              </item>
+              <item android:width="64dp" android:height="64dp" android:gravity="center" android:left="23dp">
+                  <shape android:shape="oval">
+                      <solid android:color="#00000000"/>
+                      <stroke android:width="1dp" android:color="#A77BFF"/>
+                  </shape>
+              </item>
+          </layer-list>
+          XML
+
       - name: Redesign MainActivity
         run: |
           cat > source/MesCourses/app/src/main/java/com/yayapatate/mescourses/MainActivity.kt <<'KOTLIN'
@@ -31,10 +58,14 @@ jobs:
           import android.app.Activity
           import android.graphics.Color
           import android.graphics.Paint
+          import android.graphics.Canvas
           import android.graphics.Typeface
           import android.graphics.drawable.GradientDrawable
           import android.os.Bundle
           import android.view.Gravity
+          import android.view.View
+          import android.widget.FrameLayout
+          import android.widget.ImageView
           import android.view.KeyEvent
           import android.view.inputmethod.EditorInfo
           import android.widget.*
@@ -68,6 +99,50 @@ jobs:
                   }
               }
 
+
+              private inner class StarFieldView(context: android.content.Context) : View(context) {
+                  private val starPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+                  private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = Color.rgb(104, 91, 166)
+                      alpha = 115
+                      strokeWidth = dp(1).toFloat()
+                  }
+                  private val stars = arrayOf(
+                      floatArrayOf(.04f,.22f,2.1f), floatArrayOf(.13f,.72f,1.3f),
+                      floatArrayOf(.22f,.17f,1.5f), floatArrayOf(.31f,.83f,1.8f),
+                      floatArrayOf(.39f,.27f,1.2f), floatArrayOf(.49f,.12f,2.0f),
+                      floatArrayOf(.58f,.78f,1.4f), floatArrayOf(.68f,.18f,1.7f),
+                      floatArrayOf(.77f,.83f,1.3f), floatArrayOf(.87f,.24f,2.0f),
+                      floatArrayOf(.96f,.69f,1.5f), floatArrayOf(.09f,.48f,1.1f),
+                      floatArrayOf(.17f,.31f,1.0f), floatArrayOf(.20f,.39f,1.6f),
+                      floatArrayOf(.24f,.32f,1.0f), floatArrayOf(.78f,.36f,1.6f),
+                      floatArrayOf(.82f,.29f,1.0f), floatArrayOf(.85f,.40f,1.2f)
+                  )
+                  override fun onDraw(canvas: Canvas) {
+                      super.onDraw(canvas)
+                      val w = width.toFloat()
+                      val h = height.toFloat()
+                      val groups = arrayOf(intArrayOf(12, 13, 14), intArrayOf(15, 16, 17))
+                      groups.forEach { group ->
+                          for (i in 0 until group.size - 1) {
+                              val a = stars[group[i]]
+                              val b = stars[group[i + 1]]
+                              canvas.drawLine(a[0] * w, a[1] * h, b[0] * w, b[1] * h, linePaint)
+                          }
+                      }
+                      stars.forEachIndexed { index, star ->
+                          starPaint.color = when (index % 4) {
+                              0 -> Color.rgb(255, 231, 163)
+                              1 -> Color.rgb(217, 199, 255)
+                              2 -> Color.rgb(169, 183, 255)
+                              else -> Color.rgb(233, 168, 255)
+                          }
+                          starPaint.alpha = if (index % 5 == 0) 255 else 190
+                          canvas.drawCircle(star[0] * w, star[1] * h, dp(1).toFloat() * star[2], starPaint)
+                      }
+                  }
+              }
+
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   window.statusBarColor = backgroundColor
@@ -92,15 +167,23 @@ jobs:
                       setBackgroundColor(backgroundColor)
                   }
 
+                  val header = FrameLayout(this).apply {
+                      addView(StarFieldView(this@MainActivity), FrameLayout.LayoutParams(-1, -1))
+                  }
+                  val eclipse = ImageView(this).apply {
+                      setImageResource(R.drawable.eclipse_badge)
+                      scaleType = ImageView.ScaleType.FIT_CENTER
+                  }
+                  header.addView(eclipse, FrameLayout.LayoutParams(dp(58), dp(58), Gravity.CENTER_VERTICAL or Gravity.START).apply { leftMargin = dp(4) })
                   val title = TextView(this).apply {
                       text = "Les courses de Zaza"
-                      textSize = 27f
+                      textSize = 21f
                       setTextColor(Color.WHITE)
                       typeface = Typeface.DEFAULT_BOLD
                       gravity = Gravity.CENTER
-                      setPadding(0, dp(8), 0, dp(28))
                   }
-                  root.addView(title)
+                  header.addView(title, FrameLayout.LayoutParams(-1, -1))
+                  root.addView(header, LinearLayout.LayoutParams(-1, dp(76)).apply { bottomMargin = dp(12) })
 
                   input = EditText(this).apply {
                       hint = "Quel produit ajouter ?"
@@ -146,14 +229,6 @@ jobs:
                       setPadding(dp(14), dp(16), dp(14), dp(12))
                       background = rounded(panelColor, 20)
                   }
-
-                  val listTitle = TextView(this).apply {
-                      text = "Ma liste de courses"
-                      textSize = 19f
-                      setTextColor(Color.WHITE)
-                      typeface = Typeface.DEFAULT_BOLD
-                  }
-                  listPanel.addView(listTitle)
 
                   count = TextView(this).apply {
                       textSize = 13f
