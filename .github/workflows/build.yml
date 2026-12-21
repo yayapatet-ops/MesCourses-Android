@@ -239,6 +239,10 @@ jobs:
                       setImageResource(com.yayapatate.mescourses.R.drawable.eclipse_badge)
                       scaleType = ImageView.ScaleType.FIT_CENTER
                   }
+                  val titleBlock = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      gravity = Gravity.CENTER
+                  }
                   val title = TextView(this).apply {
                       text = "Les courses de Zaza"
                       textSize = 22f
@@ -246,10 +250,19 @@ jobs:
                       typeface = Typeface.DEFAULT_BOLD
                       gravity = Gravity.CENTER
                   }
+                  val bannerStars = TextView(this).apply {
+                      text = "✦    ·    ✧    ·    ✦    ·    ✧"
+                      textSize = 16f
+                      setTextColor(purple)
+                      gravity = Gravity.CENTER
+                      letterSpacing = 0.12f
+                  }
+                  titleBlock.addView(title)
+                  titleBlock.addView(bannerStars, LinearLayout.LayoutParams(-1, dp(24)))
                   header.orientation = LinearLayout.HORIZONTAL
                   header.gravity = Gravity.CENTER_VERTICAL
                   header.addView(eclipse, LinearLayout.LayoutParams(dp(66), dp(66)).apply { rightMargin = dp(12) })
-                  header.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
+                  header.addView(titleBlock, LinearLayout.LayoutParams(0, -2, 1f))
                   root.addView(header, LinearLayout.LayoutParams(-1, dp(90)).apply { bottomMargin = dp(14) })
 
                   count = TextView(this).apply {
@@ -419,8 +432,9 @@ jobs:
                       row.addView(check)
                       row.addView(label, LinearLayout.LayoutParams(0, -2, 1f))
                       val minus = TextView(this).apply {
-                          text = "−"; textSize = 22f; setTextColor(pale); gravity = Gravity.CENTER
-                          setPadding(dp(7), 0, dp(7), 0)
+                          text = "−"; textSize = 27f; typeface = Typeface.DEFAULT_BOLD
+                          setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                          background = shape(Color.rgb(75, 61, 94), 11, purple)
                           setOnClickListener {
                               if (item.quantity <= 1) {
                                   Toast.makeText(this@MainActivity, "Quantité minimale : 1", Toast.LENGTH_SHORT).show()
@@ -428,23 +442,25 @@ jobs:
                           }
                       }
                       val qty = TextView(this).apply {
-                          text = item.quantity.toString(); textSize = 16f; typeface = Typeface.DEFAULT_BOLD
+                          text = item.quantity.toString(); textSize = 17f; typeface = Typeface.DEFAULT_BOLD
                           setTextColor(Color.WHITE); gravity = Gravity.CENTER
                       }
                       val plus = TextView(this).apply {
-                          text = "+"; textSize = 21f; setTextColor(pale); gravity = Gravity.CENTER
-                          setPadding(dp(7), 0, dp(7), 0)
+                          text = "+"; textSize = 26f; typeface = Typeface.DEFAULT_BOLD
+                          setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                          background = shape(Color.rgb(105, 70, 145), 11, purple)
                           setOnClickListener { updateItem(item.id) { it.copy(quantity = it.quantity + 1) } }
                       }
                       val delete = TextView(this).apply {
-                          text = "✕"; textSize = 17f; setTextColor(purple); gravity = Gravity.CENTER
-                          setPadding(dp(9), 0, dp(5), 0)
+                          text = "✕"; textSize = 13f; setTextColor(Color.rgb(175, 145, 205))
+                          gravity = Gravity.CENTER
+                          background = shape(Color.rgb(54, 43, 65), 9)
                           setOnClickListener { save(allItems().filterNot { it.id == item.id }); render() }
                       }
-                      row.addView(minus)
-                      row.addView(qty, LinearLayout.LayoutParams(dp(24), -2))
-                      row.addView(plus)
-                      row.addView(delete)
+                      row.addView(minus, LinearLayout.LayoutParams(dp(42), dp(42)).apply { rightMargin = dp(3) })
+                      row.addView(qty, LinearLayout.LayoutParams(dp(27), dp(42)))
+                      row.addView(plus, LinearLayout.LayoutParams(dp(42), dp(42)).apply { leftMargin = dp(3) })
+                      row.addView(delete, LinearLayout.LayoutParams(dp(30), dp(42)).apply { leftMargin = dp(8) })
                           itemList.addView(row, LinearLayout.LayoutParams(-1, dp(56)).apply { bottomMargin = dp(7) })
                       }
                   }
