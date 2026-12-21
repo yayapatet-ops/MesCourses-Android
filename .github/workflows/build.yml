@@ -389,16 +389,12 @@ jobs:
                       setTextColor(pale)
                   }
                   suggestionPanel.addView(suggestionTitle, LinearLayout.LayoutParams(-1, dp(25)))
-                  val suggestionScroll = HorizontalScrollView(this).apply {
-                      isHorizontalScrollBarEnabled = false
-                  }
                   suggestionRow = LinearLayout(this).apply {
-                      orientation = LinearLayout.HORIZONTAL
+                      orientation = LinearLayout.VERTICAL
                       gravity = Gravity.CENTER_VERTICAL
                   }
-                  suggestionScroll.addView(suggestionRow)
-                  suggestionPanel.addView(suggestionScroll, LinearLayout.LayoutParams(-1, dp(70)))
-                  root.addView(suggestionPanel, LinearLayout.LayoutParams(-1, dp(105)).apply {
+                  suggestionPanel.addView(suggestionRow, LinearLayout.LayoutParams(-1, dp(126)))
+                  root.addView(suggestionPanel, LinearLayout.LayoutParams(-1, dp(161)).apply {
                       topMargin = dp(10)
                   })
 
@@ -500,30 +496,40 @@ jobs:
                           gravity = Gravity.CENTER_VERTICAL
                       })
                   } else {
-                      visible.forEach { (name, emoji) ->
-                          val tile = LinearLayout(this).apply {
-                              orientation = LinearLayout.VERTICAL
-                              gravity = Gravity.CENTER
-                              background = shape(rowBg, 12, Color.rgb(82, 63, 110))
-                              setPadding(dp(5), dp(3), dp(5), dp(3))
-                              isClickable = true
-                              isFocusable = true
-                              setOnClickListener { addSuggestedItem(name.trim()) }
+                      visible.chunked(4).forEach { group ->
+                          val line = LinearLayout(this).apply {
+                              orientation = LinearLayout.HORIZONTAL
+                              gravity = Gravity.CENTER_VERTICAL
                           }
-                          tile.addView(TextView(this).apply {
-                              text = emoji
-                              textSize = 23f
-                              gravity = Gravity.CENTER
-                          }, LinearLayout.LayoutParams(-1, dp(36)))
-                          tile.addView(TextView(this).apply {
-                              text = name.trim()
-                              textSize = 10f
-                              setTextColor(Color.WHITE)
-                              gravity = Gravity.CENTER
-                              maxLines = 1
-                          }, LinearLayout.LayoutParams(-1, dp(19)))
-                          suggestionRow.addView(tile, LinearLayout.LayoutParams(dp(72), dp(62)).apply {
-                              rightMargin = dp(7)
+                          group.forEach { (name, emoji) ->
+                              val tile = LinearLayout(this).apply {
+                                  orientation = LinearLayout.VERTICAL
+                                  gravity = Gravity.CENTER
+                                  background = shape(rowBg, 12, Color.rgb(82, 63, 110))
+                                  setPadding(dp(4), dp(2), dp(4), dp(2))
+                                  isClickable = true
+                                  isFocusable = true
+                                  setOnClickListener { addSuggestedItem(name.trim()) }
+                              }
+                              tile.addView(TextView(this).apply {
+                                  text = emoji
+                                  textSize = 22f
+                                  gravity = Gravity.CENTER
+                              }, LinearLayout.LayoutParams(-1, dp(34)))
+                              tile.addView(TextView(this).apply {
+                                  text = name.trim()
+                                  textSize = 10f
+                                  setTextColor(Color.WHITE)
+                                  gravity = Gravity.CENTER
+                                  maxLines = 1
+                              }, LinearLayout.LayoutParams(-1, dp(18)))
+                              line.addView(tile, LinearLayout.LayoutParams(0, dp(56), 1f).apply {
+                                  leftMargin = dp(3)
+                                  rightMargin = dp(3)
+                              })
+                          }
+                          suggestionRow.addView(line, LinearLayout.LayoutParams(-1, dp(60)).apply {
+                              bottomMargin = dp(3)
                           })
                       }
                   }
