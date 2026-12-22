@@ -36,6 +36,17 @@ jobs:
               <path android:fillColor="#FFFFFF" android:pathData="M17,20l2,5 5,2 -5,2 -2,5 -2,-5 -5,-2 5,-2z"/>
               <path android:fillColor="#E8C8FF" android:pathData="M85,19l1.5,3.5 3.5,1.5 -3.5,1.5 -1.5,3.5 -1.5,-3.5 -3.5,-1.5 3.5,-1.5z"/>
               <path android:fillColor="#FFD66E" android:pathData="M20,83l1.5,3.5 3.5,1.5 -3.5,1.5 -1.5,3.5 -1.5,-3.5 -3.5,-1.5 3.5,-1.5z"/>
+              <!-- Zaza, mascot in front of the eclipse -->
+              <path android:fillColor="#FFFFFF" android:strokeColor="#080711" android:strokeWidth="3" android:strokeLineJoin="round" android:pathData="M18,62 C18,43 31,29 54,29 C77,29 90,43 90,62 C90,78 78,89 54,89 C30,89 18,78 18,62 Z"/>
+              <path android:fillColor="#FFFFFF" android:strokeColor="#080711" android:strokeWidth="3" android:pathData="M22,69 C12,67 9,75 12,84 C15,92 27,94 35,86 L36,76 Z"/>
+              <path android:fillColor="#FFFFFF" android:strokeColor="#080711" android:strokeWidth="3" android:pathData="M86,69 C96,67 99,75 96,84 C93,92 81,94 73,86 L72,76 Z"/>
+              <path android:fillColor="#080711" android:pathData="M32,55 C32,48 37,44 43,45 C49,46 51,52 49,59 C47,65 40,68 35,63 Z"/>
+              <path android:fillColor="#080711" android:pathData="M76,55 C76,48 71,44 65,45 C59,46 57,52 59,59 C61,65 68,68 73,63 Z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M39,49a3,3 0,1 0,0.1 0"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M69,49a3,3 0,1 0,0.1 0"/>
+              <path android:fillColor="#FFFFFF" android:strokeColor="#080711" android:strokeWidth="2" android:pathData="M37,69 C42,62 49,62 54,66 C59,62 66,62 71,69 C67,79 60,83 54,83 C48,83 41,79 37,69 Z"/>
+              <path android:fillColor="#080711" android:pathData="M48,67 C48,63 60,63 60,67 C60,72 56,74 54,74 C52,74 48,72 48,67 Z"/>
+              <path android:fillColor="#00000000" android:strokeColor="#080711" android:strokeWidth="1.8" android:strokeLineCap="round" android:pathData="M54,73 L54,77 M54,77 C50,82 46,80 44,78 M54,77 C58,82 62,80 64,78"/>
           </vector>
           XML
           cat > source/MesCourses/app/src/main/res/drawable/zaza_launcher_background.xml <<'XML'
@@ -294,7 +305,7 @@ jobs:
                       setPadding(dp(12), dp(12), dp(12), dp(12))
                   }
                   val eclipse = ImageView(this).apply {
-                      setImageResource(com.yayapatate.mescourses.R.drawable.eclipse_badge)
+                      setImageResource(com.yayapatate.mescourses.R.drawable.zaza_launcher_foreground)
                       scaleType = ImageView.ScaleType.FIT_CENTER
                   }
                   val titleBlock = LinearLayout(this).apply {
